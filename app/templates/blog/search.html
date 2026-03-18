@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container">
+  <div class="search-page">
+    <div class="search-header">
+      <h1>Search</h1>
+      <form method="GET" action="{{ url_for('blog.search') }}" class="search-form-large">
+        <div class="search-input-wrapper">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" name="q" value="{{ query }}" placeholder="Search posts…" class="search-input-large" autofocus />
+          <button type="submit" class="btn btn-primary">Search</button>
+        </div>
+      </form>
+    </div>
+    {% if query %}
+      <div class="search-results-header">
+        {% if posts %}
+          <p>Found <strong>{{ pagination.total }}</strong> result{{ pagination.total | pluralize }} for "<strong>{{ query }}</strong>"</p>
+        {% else %}
+          <p>No results for "<strong>{{ query }}</strong>"</p>
+          <p class="search-hint">Try different keywords or browse by <a href="{{ url_for('blog.index') }}">category</a>.</p>
+        {% endif %}
+      </div>
+      <div class="post-list">
+        {% for post in posts %}
+          <div class="post-list-item">
+            <div class="post-list-meta">{% if post.category %}<a href="{{ url_for('blog.category', slug=post.category.slug) }}" class="post-category-badge">{{ post.category.name }}</a>{% endif %} <time>{{ post.published_at.strftime('%b %d, %Y') if post.published_at }}</time></div>
+            <h3><a href="{{ url_for('blog.post_detail', slug=post.slug) }}">{{ post.title }}</a></h3>
+            {% if post.summary %}<p>{{ post.summary }}</p>{% endif %}
+            <div class="post-list-tags">{% for tag in post.tags[:4] %}<a href="{{ url_for('blog.tag', slug=tag.slug) }}" class="tag-pill">#{{ tag.name }}</a>{% endfor %}</div>
+          </div>
+        {% endfor %}
+      </div>
+      {% if pagination and pagination.pages > 1 %}
+        <nav class="pagination">
+          {% if pagination.has_prev %}<a href="{{ url_for('blog.search', q=query, page=pagination.prev_num) }}" class="page-link">← Previous</a>{% endif %}
+          {% if pagination.has_next %}<a href="{{ url_for('blog.search', q=query, page=pagination.next_num) }}" class="page-link">Next →</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

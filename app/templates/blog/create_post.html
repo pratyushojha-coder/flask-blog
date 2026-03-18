@@ -1,0 +1,254 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="editor-page">
+  <div class="editor-header">
+    <div class="container">
+      <div class="editor-header-inner">
+        <a href="{{ url_for('blog.my_posts') }}" class="back-link">← My Posts</a>
+        <h1 class="editor-title">{{ title }}</h1>
+        <div class="editor-status-indicator" id="saveStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <form method="POST" enctype="multipart/form-data" class="post-editor-form" id="postForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <div class="editor-layout">
+
+        {# ── MAIN EDITOR AREA ───────────────────────────────────────── #}
+        <div class="editor-main">
+
+          {# Title #}
+          <div class="field-group field-title-group">
+            {{ form.title(class='form-input title-input', placeholder='Post title…', id='post-title') }}
+            {% if form.title.errors %}
+              {% for err in form.title.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+            {% endif %}
+          </div>
+
+          {# Summary #}
+          <div class="field-group">
+            {{ form.summary(class='form-textarea summary-input', placeholder='Brief summary (shown in post cards and meta tags)…') }}
+            <div class="field-hint">{{ form.summary.data|length if form.summary.data else 0 }}/500 characters</div>
+          </div>
+
+          {# Markdown Toolbar #}
+          <div class="editor-toolbar" role="toolbar" aria-label="Markdown formatting">
+            <button type="button" class="toolbar-btn" data-action="bold" title="Bold (Ctrl+B)"><strong>B</strong></button>
+            <button type="button" class="toolbar-btn" data-action="italic" title="Italic (Ctrl+I)"><em>I</em></button>
+            <button type="button" class="toolbar-btn" data-action="code" title="Inline code">&#x3C;/&#x3E;</button>
+            <span class="toolbar-divider"></span>
+            <button type="button" class="toolbar-btn" data-action="h2" title="Heading 2">H2</button>
+            <button type="button" class="toolbar-btn" data-action="h3" title="Heading 3">H3</button>
+            <span class="toolbar-divider"></span>
+            <button type="button" class="toolbar-btn" data-action="link" title="Link">🔗</button>
+            <button type="button" class="toolbar-btn" data-action="codeblock" title="Code block">{ }</button>
+            <span class="toolbar-divider"></span>
+            <button type="button" class="toolbar-btn toolbar-btn-preview" data-action="preview" title="Toggle preview">👁 Preview</button>
+          </div>
+
+          {# Body Editor + Preview #}
+          <div class="editor-area" id="editorArea">
+            <div class="editor-pane" id="editorPane">
+              {{ form.body(class='form-textarea body-editor', id='post-body') }}
+            </div>
+            <div class="preview-pane" id="previewPane" style="display:none">
+              <div class="preview-content" id="previewContent"></div>
+            </div>
+          </div>
+
+          {% if form.body.errors %}
+            {% for err in form.body.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+          {% endif %}
+
+        </div>
+
+        {# ── SIDEBAR / PUBLISH PANEL ───────────────────────────────── #}
+        <aside class="editor-sidebar">
+
+          {# Publish Panel #}
+          <div class="editor-panel">
+            <div class="panel-header">
+              <h3>Publish</h3>
+            </div>
+            <div class="panel-body">
+              <div class="field-group">
+                {{ form.status.label(class='form-label') }}
+                {{ form.status(class='form-select') }}
+              </div>
+              <div class="panel-actions">
+                <button type="submit" class="btn btn-primary btn-full">
+                  {% if request.endpoint == 'blog.create_post' %}Create Post{% else %}Save Changes{% endif %}
+                </button>
+                {% if request.endpoint == 'blog.edit_post' and post is defined %}
+                  <a href="{{ url_for('blog.post_detail', slug=post.slug) }}" class="btn btn-ghost btn-full">View Post →</a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          {# Cover Image Panel #}
+          <div class="editor-panel">
+            <div class="panel-header"><h3>Cover Image</h3></div>
+            <div class="panel-body">
+              {% if post is defined and post.cover_image %}
+                <div class="current-cover-preview">
+                  <img src="/static/uploads/covers/{{ post.cover_image }}" alt="Current cover" />
+                  <span class="cover-label">Current cover</span>
+                </div>
+              {% endif %}
+              <label for="cover-upload" class="cover-upload-zone" id="coverUploadZone">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Click to upload image</span>
+                <small>JPG, PNG, WebP · Max 16MB · Resized to 1200×630</small>
+              </label>
+              {{ form.cover_image(id='cover-upload', class='hidden-file-input', accept='image/*') }}
+              <div id="coverPreview" style="display:none">
+                <img id="coverPreviewImg" src="" alt="Cover preview" class="cover-preview-img" />
+              </div>
+            </div>
+          </div>
+
+          {# Category Panel #}
+          <div class="editor-panel">
+            <div class="panel-header"><h3>Category</h3></div>
+            <div class="panel-body">
+              {{ form.category_id(class='form-select') }}
+            </div>
+          </div>
+
+          {# Tags Panel #}
+          <div class="editor-panel">
+            <div class="panel-header"><h3>Tags</h3></div>
+            <div class="panel-body">
+              {{ form.tags_str(class='form-input', id='tags-input') }}
+              <div class="field-hint">Comma-separated, max 10 tags</div>
+              <div class="tag-suggestions" id="tagSuggestions"></div>
+            </div>
+          </div>
+
+          {# Word count #}
+          <div class="editor-panel editor-panel-stats">
+            <div class="stat-row">
+              <span>Words</span>
+              <strong id="wordCount">0</strong>
+            </div>
+            <div class="stat-row">
+              <span>Read time</span>
+              <strong id="readTime">0 min</strong>
+            </div>
+            <div class="stat-row">
+              <span>Characters</span>
+              <strong id="charCount">0</strong>
+            </div>
+          </div>
+
+        </aside>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<script>
+// ── Word / Char / Read-time counter ───────────────────────────────────
+const bodyEl = document.getElementById('post-body');
+const wordCountEl = document.getElementById('wordCount');
+const readTimeEl = document.getElementById('readTime');
+const charCountEl = document.getElementById('charCount');
+
+function updateStats() {
+  const text = bodyEl.value;
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const readTime = Math.max(1, Math.round(words / 200));
+  wordCountEl.textContent = words.toLocaleString();
+  readTimeEl.textContent = readTime + ' min';
+  charCountEl.textContent = text.length.toLocaleString();
+}
+bodyEl?.addEventListener('input', updateStats);
+updateStats();
+
+// ── Markdown Toolbar ──────────────────────────────────────────────────
+document.querySelectorAll('.toolbar-btn[data-action]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const action = btn.dataset.action;
+    const ta = bodyEl;
+    if (!ta) return;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const sel = ta.value.substring(start, end);
+
+    const actions = {
+      bold: () => `**${sel || 'bold text'}**`,
+      italic: () => `*${sel || 'italic text'}*`,
+      code: () => `\`${sel || 'code'}\``,
+      h2: () => `\n## ${sel || 'Heading'}\n`,
+      h3: () => `\n### ${sel || 'Heading'}\n`,
+      link: () => `[${sel || 'Link text'}](url)`,
+      codeblock: () => `\n\`\`\`\n${sel || '// your code here'}\n\`\`\`\n`,
+      preview: () => { togglePreview(); return sel; },
+    };
+
+    if (action === 'preview') { togglePreview(); return; }
+
+    const replacement = actions[action]?.();
+    if (replacement) {
+      ta.setRangeText(replacement, start, end, 'end');
+      ta.dispatchEvent(new Event('input'));
+    }
+    ta.focus();
+  });
+});
+
+// ── Preview toggle (uses marked.js loaded below) ─────────────────────
+function togglePreview() {
+  const editorPane = document.getElementById('editorPane');
+  const previewPane = document.getElementById('previewPane');
+  const previewContent = document.getElementById('previewContent');
+
+  if (previewPane.style.display === 'none') {
+    if (typeof marked !== 'undefined') {
+      marked.setOptions({ breaks: true, gfm: true });
+      previewContent.innerHTML = marked.parse(bodyEl.value || '');
+    } else {
+      previewContent.innerHTML = '<p><em>Preview requires internet connection for marked.js</em></p>';
+    }
+    previewPane.style.display = 'block';
+    editorPane.style.display = 'none';
+  } else {
+    previewPane.style.display = 'none';
+    editorPane.style.display = 'block';
+    bodyEl.focus();
+  }
+}
+
+// ── Cover image preview ───────────────────────────────────────────────
+const coverInput = document.getElementById('cover-upload');
+coverInput?.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const preview = document.getElementById('coverPreview');
+    const img = document.getElementById('coverPreviewImg');
+    img.src = ev.target.result;
+    preview.style.display = 'block';
+    document.getElementById('coverUploadZone').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+});
+
+// ── Keyboard shortcuts ────────────────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    document.getElementById('postForm')?.submit();
+  }
+});
+</script>
+{% endblock %}

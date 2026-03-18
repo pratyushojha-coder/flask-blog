@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Environment variables — NEVER commit these
+.env
+instance/config.py
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Flask migrations (commit these, but list auto-generated temp files)
+# migrations/  <- DO commit the migrations folder
+
+# Uploads — user content, never commit
+app/static/uploads/covers/
+app/static/uploads/avatars/
+
+# Logs
+logs/
+*.log
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.cover
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Docker
+*.override.yml

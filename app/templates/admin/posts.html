@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container admin-page">
+  <div class="admin-header">
+    <h1>Manage Posts</h1>
+    <div class="admin-filters">
+      <a href="?status=all" class="btn btn-sm {% if status_filter == 'all' %}btn-primary{% else %}btn-ghost{% endif %}">All</a>
+      <a href="?status=published" class="btn btn-sm {% if status_filter == 'published' %}btn-primary{% else %}btn-ghost{% endif %}">Published</a>
+      <a href="?status=draft" class="btn btn-sm {% if status_filter == 'draft' %}btn-primary{% else %}btn-ghost{% endif %}">Drafts</a>
+    </div>
+  </div>
+  <table class="admin-table">
+    <thead><tr><th>Title</th><th>Author</th><th>Status</th><th>Views</th><th>Date</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for post in posts %}
+      <tr>
+        <td><a href="{{ url_for('blog.post_detail', slug=post.slug) }}">{{ post.title | truncate(60) }}</a></td>
+        <td>{{ post.author.username }}</td>
+        <td><span class="status-badge status-{{ post.status }}">{{ post.status }}</span></td>
+        <td>{{ post.views }}</td>
+        <td>{{ post.created_at.strftime('%b %d, %Y') }}</td>
+        <td class="table-actions">
+          {% if post.status == 'draft' %}<form action="{{ url_for('admin.publish_post', post_id=post.id) }}" method="POST" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" /><button type="submit" class="btn btn-xs btn-success">Publish</button></form>{% endif %}
+          <a href="{{ url_for('blog.edit_post', slug=post.slug) }}" class="btn btn-xs btn-ghost">Edit</a>
+          <form action="{{ url_for('admin.delete_post', post_id=post.id) }}" method="POST" class="inline-form" onsubmit="return confirm('Delete?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" /><button type="submit" class="btn btn-xs btn-danger-ghost">Del</button></form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

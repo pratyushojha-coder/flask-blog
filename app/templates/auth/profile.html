@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container profile-page">
+  <div class="profile-layout">
+    <aside class="profile-sidebar">
+      <div class="profile-card">
+        <img src="{{ user.avatar_url }}" alt="{{ user.username }}" class="profile-avatar" />
+        <h1 class="profile-name">{{ user.username }}</h1>
+        <span class="role-badge role-{{ user.role }}">{{ user.role }}</span>
+        {% if user.bio %}<p class="profile-bio">{{ user.bio }}</p>{% endif %}
+        <div class="profile-links">
+          {% if user.website %}<a href="{{ user.website }}" target="_blank">🌐 Website</a>{% endif %}
+          {% if user.twitter %}<a href="https://twitter.com/{{ user.twitter }}" target="_blank">𝕏 @{{ user.twitter }}</a>{% endif %}
+          {% if user.github %}<a href="https://github.com/{{ user.github }}" target="_blank">⌥ {{ user.github }}</a>{% endif %}
+        </div>
+        {% if current_user.id == user.id %}
+          <div class="profile-actions">
+            <a href="{{ url_for('auth.edit_profile') }}" class="btn btn-ghost btn-sm btn-full">Edit Profile</a>
+            <a href="{{ url_for('auth.change_password') }}" class="btn btn-ghost btn-sm btn-full">Change Password</a>
+            {% if not user.email_confirmed %}
+              <a href="{{ url_for('auth.resend_verification') }}" class="btn btn-warning btn-sm btn-full">Verify Email</a>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </aside>
+    <div class="profile-main">
+      <h2>Recent Posts</h2>
+      {% if posts %}
+        <div class="post-list">
+          {% for post in posts[:10] %}
+            <div class="post-list-item">
+              <div class="post-list-meta">
+                {% if post.category %}<a href="{{ url_for('blog.category', slug=post.category.slug) }}" class="post-category-badge">{{ post.category.name }}</a>{% endif %}
+                <time>{{ post.published_at.strftime('%b %d, %Y') if post.published_at }}</time>
+              </div>
+              <h3><a href="{{ url_for('blog.post_detail', slug=post.slug) }}">{{ post.title }}</a></h3>
+              {% if post.summary %}<p>{{ post.summary }}</p>{% endif %}
+              <div class="post-list-stats">{{ post.views }} views · {{ post.body | reading_time }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state"><p>No posts yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+# docker-compose.yml — Local development environment.
+#
+# Services:
+#   web     - Flask app (Gunicorn or dev server)
+#   db      - PostgreSQL database
+#   redis   - Cache backend + Celery broker
+#   worker  - Celery background task worker
+#
+# Usage:
+#   docker-compose up          # Start all services
+#   docker-compose up web db   # Start only web and database
+#   docker-compose exec web flask seed-db  # Run CLI command in container
+
+version: '3.9'
+
+services:
+
+  # ── Flask Application ───────────────────────────────────────────────
+  web:
+    build: .
+    container_name: flaskblog_web
+    restart: unless-stopped
+    environment:
+      FLASK_ENV: development
+      FLASK_APP: run.py
+      SECRET_KEY: dev-secret-key-change-this
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/flaskblog
+      REDIS_URL: redis://redis:6379/0
+      UPLOAD_FOLDER: /app/app/static/uploads
+      MAIL_SERVER: localhost
+      MAIL_PORT: 1025       # MailHog SMTP port
+    volumes:
+      - .:/app               # Mount code for hot-reloading in development
+      - uploads:/app/app/static/uploads
+    ports:
+      - "5000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    # Override CMD for development (use Flask dev server instead of Gunicorn)
+    command: flask run --host=0.0.0.0 --port=8000
+
+  # ── PostgreSQL Database ─────────────────────────────────────────────
+  db:
+    image: postgres:15-alpine
+    container_name: flaskblog_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: flaskblog
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis ───────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: flaskblog_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  # ── Celery Worker ───────────────────────────────────────────────────
+  # Uncomment when you add Celery to the project
+  # worker:
+  #   build: .
+  #   container_name: flaskblog_worker
+  #   restart: unless-stopped
+  #   environment:
+  #     DATABASE_URL: postgresql://postgres:postgres@db:5432/flaskblog
+  #     REDIS_URL: redis://redis:6379/0
+  #   volumes:
+  #     - .:/app
+  #   depends_on:
+  #     - db
+  #     - redis
+  #   command: celery -A app.celery worker --loglevel=info
+
+  # ── MailHog (fake SMTP for development) ────────────────────────────
+  # Catches all emails — view at http://localhost:8025
+  mailhog:
+    image: mailhog/mailhog
+    container_name: flaskblog_mail
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI
+
+volumes:
+  postgres_data:
+  redis_data:
+  uploads:

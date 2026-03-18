@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="error-page">
+  <div class="error-inner">
+    <div class="error-code">400</div>
+    <h1 class="error-title">Bad Request</h1>
+    <p class="error-desc">The request could not be understood.</p>
+    <div class="error-actions">
+      <a href="{{ url_for('blog.index') }}" class="btn btn-primary">Back to Home</a>
+      <a href="{{ url_for('blog.search') }}" class="btn btn-ghost">Search Posts</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

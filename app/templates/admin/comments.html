@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container admin-page">
+  <div class="admin-header">
+    <h1>Comment Moderation</h1>
+    <div class="admin-filters">
+      <a href="?filter=pending" class="btn btn-sm {% if filter_type == 'pending' %}btn-primary{% else %}btn-ghost{% endif %}">Pending</a>
+      <a href="?filter=approved" class="btn btn-sm {% if filter_type == 'approved' %}btn-primary{% else %}btn-ghost{% endif %}">Approved</a>
+      {% if pending_count %}<form action="{{ url_for('admin.bulk_approve_comments') }}" method="POST" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" /><button type="submit" class="btn btn-sm btn-success">Approve All ({{ pending_count }})</button></form>{% endif %}
+    </div>
+  </div>
+  <div class="comment-mod-list">
+    {% for comment in comments %}
+    <div class="comment-mod-card {% if not comment.is_approved %}comment-mod-pending{% endif %}">
+      <div class="comment-mod-meta"><strong>{{ comment.author.username }}</strong> on <a href="{{ url_for('blog.post_detail', slug=comment.post.slug) }}">{{ comment.post.title | truncate(40) }}</a> <time>{{ comment.created_at | timeago }}</time> {% if not comment.is_approved %}<span class="badge badge-warning">Pending</span>{% endif %}</div>
+      <p class="comment-mod-body">{{ comment.body }}</p>
+      <div class="comment-mod-actions">
+        {% if not comment.is_approved %}<form action="{{ url_for('admin.approve_comment', comment_id=comment.id) }}" method="POST" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" /><button class="btn btn-xs btn-success">Approve</button></form>{% endif %}
+        <form action="{{ url_for('admin.reject_comment', comment_id=comment.id) }}" method="POST" class="inline-form" onsubmit="return confirm('Delete?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" /><button class="btn btn-xs btn-danger-ghost">Delete</button></form>
+      </div>
+    </div>
+    {% else %}<div class="empty-state"><p>No comments to show.</p></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

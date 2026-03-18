@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ title + ' — ' if title else '' }}{{ site_name }}{% endblock %}</title>
+
+  {# Open Graph / Social Meta Tags #}
+  <meta property="og:title" content="{% block og_title %}{{ title or site_name }}{% endblock %}" />
+  <meta property="og:description" content="{% block og_description %}{{ site_description or '' }}{% endblock %}" />
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}" />
+
+  {# Fonts #}
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" />
+  {% block styles %}{% endblock %}
+</head>
+<body>
+
+  {# ── NAVIGATION ─────────────────────────────────────────────────────── #}
+  <nav class="navbar" role="navigation" aria-label="Main navigation">
+    <div class="nav-inner">
+      <a href="{{ url_for('blog.index') }}" class="nav-brand">
+        <span class="brand-mark">◆</span>
+        <span class="brand-name">{{ site_name }}</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="{{ url_for('blog.index') }}" class="nav-link {% if request.endpoint == 'blog.index' %}active{% endif %}">Posts</a>
+
+        {% if nav_categories %}
+          <div class="nav-dropdown">
+            <button class="nav-link nav-dropdown-trigger" aria-haspopup="true">
+              Topics <span class="chevron">▾</span>
+            </button>
+            <div class="nav-dropdown-menu" role="menu">
+              {% for cat in nav_categories %}
+                <a href="{{ url_for('blog.category', slug=cat.slug) }}" class="dropdown-item" role="menuitem">
+                  {{ cat.name }}
+                  <span class="item-count">{{ cat.post_count }}</span>
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        <a href="{{ url_for('blog.search') }}" class="nav-link nav-icon-link" aria-label="Search">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </a>
+      </div>
+
+      <div class="nav-actions">
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('blog.create_post') }}" class="btn btn-primary btn-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><path d="M12 5v14M5 12h14"/></svg>
+            Write
+          </a>
+          <div class="nav-dropdown">
+            <button class="avatar-btn nav-dropdown-trigger" aria-haspopup="true">
+              <img src="{{ current_user.avatar_url }}" alt="{{ current_user.username }}" class="nav-avatar" />
+            </button>
+            <div class="nav-dropdown-menu nav-dropdown-right" role="menu">
+              <div class="dropdown-header">
+                <strong>{{ current_user.username }}</strong>
+                <span class="role-badge role-{{ current_user.role }}">{{ current_user.role }}</span>
+              </div>
+              <a href="{{ url_for('auth.profile') }}" class="dropdown-item" role="menuitem">My Profile</a>
+              <a href="{{ url_for('blog.my_posts') }}" class="dropdown-item" role="menuitem">My Posts</a>
+              {% if current_user.is_moderator %}
+                <div class="dropdown-divider"></div>
+                <a href="{{ url_for('admin.dashboard') }}" class="dropdown-item" role="menuitem">
+                  Admin Panel
+                  {% set pending = namespace(count=0) %}
+                </a>
+              {% endif %}
+              <div class="dropdown-divider"></div>
+              <a href="{{ url_for('auth.logout') }}" class="dropdown-item dropdown-item-danger" role="menuitem">Sign Out</a>
+            </div>
+          </div>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-ghost btn-sm">Sign In</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Get Started</a>
+        {% endif %}
+      </div>
+
+      <button class="nav-mobile-toggle" id="mobileMenuBtn" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  {# ── FLASH MESSAGES ──────────────────────────────────────────────────── #}
+  {% with messages = get_flashed_messages(with_categories=True) %}
+    {% if messages %}
+      <div class="flash-container" role="alert" aria-live="polite">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">
+            <span class="flash-icon">
+              {% if category == 'success' %}✓{% elif category == 'danger' %}✕{% elif category == 'warning' %}⚠{% else %}ℹ{% endif %}
+            </span>
+            <span class="flash-message">{{ message }}</span>
+            <button class="flash-close" onclick="this.parentElement.remove()" aria-label="Dismiss">×</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {# ── MAIN CONTENT ────────────────────────────────────────────────────── #}
+  <main id="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  {# ── FOOTER ──────────────────────────────────────────────────────────── #}
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark">◆</span>
+        <span class="brand-name">{{ site_name }}</span>
+        <p class="footer-tagline">Ideas worth writing about.</p>
+      </div>
+
+      <div class="footer-nav">
+        <div class="footer-col">
+          <h4>Explore</h4>
+          {% for cat in nav_categories[:5] %}
+            <a href="{{ url_for('blog.category', slug=cat.slug) }}">{{ cat.name }}</a>
+          {% endfor %}
+        </div>
+        <div class="footer-col">
+          <h4>Tags</h4>
+          {% for tag in popular_tags[:6] %}
+            <a href="{{ url_for('blog.tag', slug=tag.slug) }}">#{{ tag.name }}</a>
+          {% endfor %}
+        </div>
+        <div class="footer-col">
+          <h4>Account</h4>
+          {% if current_user.is_authenticated %}
+            <a href="{{ url_for('auth.profile') }}">Profile</a>
+            <a href="{{ url_for('blog.my_posts') }}">My Posts</a>
+            <a href="{{ url_for('auth.logout') }}">Sign Out</a>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}">Sign In</a>
+            <a href="{{ url_for('auth.register') }}">Register</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© {{ now.year if now else '2024' }} {{ site_name }}. Built with Flask.</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

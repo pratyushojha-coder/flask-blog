@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1>My Posts</h1>
+    <a href="{{ url_for('blog.create_post') }}" class="btn btn-primary">+ New Post</a>
+  </div>
+  {% if posts %}
+    <div class="admin-table-wrapper">
+      <table class="admin-table">
+        <thead><tr><th>Title</th><th>Status</th><th>Views</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for post in posts %}
+            <tr>
+              <td><a href="{{ url_for('blog.post_detail', slug=post.slug) }}" class="post-title-link">{{ post.title }}</a></td>
+              <td><span class="status-badge status-{{ post.status }}">{{ post.status }}</span></td>
+              <td>{{ post.views }}</td>
+              <td>{{ post.created_at.strftime('%b %d, %Y') }}</td>
+              <td class="table-actions">
+                <a href="{{ url_for('blog.edit_post', slug=post.slug) }}" class="btn btn-xs btn-ghost">Edit</a>
+                <form action="{{ url_for('blog.delete_post', slug=post.slug) }}" method="POST" class="inline-form" onsubmit="return confirm('Delete this post?')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-xs btn-danger-ghost">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pagination.pages > 1 %}
+      <nav class="pagination">
+        {% if pagination.has_prev %}<a href="{{ url_for('blog.my_posts', page=pagination.prev_num) }}" class="page-link">← Previous</a>{% endif %}
+        {% if pagination.has_next %}<a href="{{ url_for('blog.my_posts', page=pagination.next_num) }}" class="page-link">Next →</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-state"><div class="empty-icon">✍️</div><h3>No posts yet</h3><p>Start writing your first post.</p><a href="{{ url_for('blog.create_post') }}" class="btn btn-primary">Write Your First Post</a></div>
+  {% endif %}
+</div>
+{% endblock %}

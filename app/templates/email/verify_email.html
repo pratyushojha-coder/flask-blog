@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verify Your Email</title>
+  <style>
+    body { font-family: Georgia, serif; background: #f5f2ee; margin: 0; padding: 40px 20px; }
+    .card { background: #fff; max-width: 520px; margin: 0 auto; border-radius: 8px; padding: 40px; border: 1px solid #e0d8cc; }
+    .brand { font-size: 20px; font-weight: bold; color: #1a1714; margin-bottom: 32px; }
+    .brand span { color: #c0392b; }
+    h1 { font-size: 24px; color: #1a1714; margin-bottom: 16px; }
+    p { color: #6b6259; line-height: 1.7; margin-bottom: 16px; }
+    .btn { display: inline-block; padding: 14px 28px; background: #1a1714; color: #fff; text-decoration: none; border-radius: 4px; font-family: sans-serif; font-size: 15px; font-weight: 500; margin: 16px 0; }
+    .url { word-break: break-all; font-size: 12px; color: #9c9189; font-family: monospace; }
+    .footer { margin-top: 32px; font-size: 12px; color: #9c9189; border-top: 1px solid #e8e0d5; padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand"><span>◆</span> FlaskBlog</div>
+    <h1>Verify your email address</h1>
+    <p>Hi <strong>{{ user.username }}</strong>,</p>
+    <p>Thanks for signing up! Please click the button below to verify your email address and activate your account.</p>
+    <a href="{{ verify_url }}" class="btn">Verify Email Address</a>
+    <p>Or copy and paste this URL into your browser:</p>
+    <p class="url">{{ verify_url }}</p>
+    <p>This link expires in <strong>24 hours</strong>.</p>
+    <div class="footer">If you did not create an account, you can safely ignore this email.</div>
+  </div>
+</body>
+</html>

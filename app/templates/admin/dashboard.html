@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container admin-page">
+  <div class="admin-header">
+    <h1>Admin Dashboard</h1>
+    <div class="admin-nav">
+      <a href="{{ url_for('admin.posts') }}" class="btn btn-ghost btn-sm">Posts</a>
+      <a href="{{ url_for('admin.comments') }}" class="btn btn-ghost btn-sm">Comments {% if pending_count %}<span class="badge">{{ pending_count }}</span>{% endif %}</a>
+      <a href="{{ url_for('admin.users') }}" class="btn btn-ghost btn-sm">Users</a>
+      <a href="{{ url_for('admin.categories') }}" class="btn btn-ghost btn-sm">Categories</a>
+    </div>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-value">{{ stats.total_posts }}</div><div class="stat-label">Total Posts</div><div class="stat-sub">{{ stats.published_posts }} published</div></div>
+    <div class="stat-card"><div class="stat-value">{{ stats.total_users }}</div><div class="stat-label">Users</div></div>
+    <div class="stat-card {% if stats.pending_comments %}stat-card-alert{% endif %}"><div class="stat-value">{{ stats.pending_comments }}</div><div class="stat-label">Pending Comments</div><a href="{{ url_for('admin.comments', filter='pending') }}" class="stat-action">Review →</a></div>
+    <div class="stat-card"><div class="stat-value">{{ '{:,}'.format(stats.total_views) }}</div><div class="stat-label">Total Views</div></div>
+  </div>
+  <div class="admin-columns">
+    <div class="admin-col">
+      <h2>Top Posts</h2>
+      <table class="admin-table">
+        <thead><tr><th>Title</th><th>Views</th></tr></thead>
+        <tbody>{% for post in top_posts %}<tr><td><a href="{{ url_for('blog.post_detail', slug=post.slug) }}">{{ post.title | truncate(50) }}</a></td><td>{{ '{:,}'.format(post.views) }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <div class="admin-col">
+      <h2>Recent Users</h2>
+      <table class="admin-table">
+        <thead><tr><th>User</th><th>Role</th><th>Joined</th></tr></thead>
+        <tbody>{% for user in recent_users %}<tr><td>{{ user.username }}</td><td><span class="role-badge role-{{ user.role }}">{{ user.role }}</span></td><td>{{ user.created_at.strftime('%b %d') }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

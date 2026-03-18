@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container">
+  <div class="form-page">
+    <h1>Edit Profile</h1>
+    <form method="POST" enctype="multipart/form-data" class="standard-form">
+      {{ form.hidden_tag() }}
+      <div class="field-group">
+        <label class="form-label">Avatar</label>
+        <div class="avatar-upload-row">
+          <img src="{{ current_user.avatar_url }}" alt="Current avatar" class="current-avatar-preview" />
+          <label for="avatar" class="btn btn-ghost btn-sm">Change Photo</label>
+          <input type="file" name="avatar" id="avatar" accept="image/*" class="hidden-file-input" />
+        </div>
+      </div>
+      <div class="field-group">{{ form.username.label(class='form-label') }}{{ form.username(class='form-input') }}{% if form.username.errors %}{% for e in form.username.errors %}<span class="field-error">{{ e }}</span>{% endfor %}{% endif %}</div>
+      <div class="field-group">{{ form.bio.label(class='form-label') }}{{ form.bio(class='form-textarea') }}{% if form.bio.errors %}{% for e in form.bio.errors %}<span class="field-error">{{ e }}</span>{% endfor %}{% endif %}</div>
+      <div class="field-group">{{ form.website.label(class='form-label') }}{{ form.website(class='form-input') }}</div>
+      <div class="field-group">{{ form.twitter.label(class='form-label') }}{{ form.twitter(class='form-input') }}</div>
+      <div class="field-group">{{ form.github.label(class='form-label') }}{{ form.github(class='form-input') }}</div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <a href="{{ url_for('auth.profile') }}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
